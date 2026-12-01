@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.venv/
+.venv*/
+.streamlit/secrets.toml
+.vscode/
+__pycache__/
+*.py[cod]
+desktop.ini
+data_processed/

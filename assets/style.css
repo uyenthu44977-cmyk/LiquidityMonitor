@@ -1,0 +1,693 @@
+
+/* =========================================================
+   SMART STOCK ALERT
+   DESIGN SYSTEM: INSTITUTIONAL LIGHT
+   ========================================================= */
+
+
+/* =========================================================
+   1. COLOR SYSTEM
+   ========================================================= */
+
+:root {
+    --navy: #17324D;
+    --navy-dark: #10263D;
+    --navy-light: #254765;
+
+    --teal: #168C83;
+    --teal-light: #E7F4F2;
+
+    --gold: #C39A3A;
+    --gold-light: #F8F2E5;
+
+    --background: #F3F6FA;
+    --surface: #FFFFFF;
+    --surface-soft: #F8FAFC;
+
+    --border: #DFE6EE;
+    --border-dark: #CDD7E2;
+
+    --text-primary: #25364A;
+    --text-secondary: #718096;
+    --text-muted: #9AA8B7;
+
+    --success: #16845B;
+    --success-bg: #E8F5EE;
+
+    --danger: #C44D4D;
+    --danger-bg: #FCEEEE;
+
+    --warning: #B77A20;
+    --warning-bg: #FFF5E5;
+
+    --info: #4479A8;
+    --info-bg: #EDF4FA;
+}
+
+
+/* =========================================================
+   2. GLOBAL LAYOUT
+   ========================================================= */
+
+.stApp {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.main .block-container {
+    max-width: 1500px;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+    padding-left: 3rem;
+    padding-right: 3rem;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stToolbar"] {
+    right: 1rem;
+}
+
+
+/* =========================================================
+   3. HIDE STREAMLIT SIDEBAR
+   ========================================================= */
+
+[data-testid="stSidebar"] {
+    display: none !important;
+}
+
+[data-testid="collapsedControl"] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   4. TYPOGRAPHY
+   ========================================================= */
+
+h1, h2, h3, h4 {
+    color: var(--navy) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.3px;
+}
+
+p, li, label {
+    color: var(--text-primary);
+}
+
+small {
+    color: var(--text-secondary);
+}
+
+[data-testid="stCaptionContainer"],
+[data-testid="stCaptionContainer"] p {
+    font-size: 0.95rem !important;
+    line-height: 1.5 !important;
+}
+
+
+/* =========================================================
+   5. BRAND HEADER
+   ========================================================= */
+
+.brand-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 8px 0 22px 0;
+}
+
+.brand-eyebrow {
+    color: var(--gold);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.brand-title {
+    color: var(--navy);
+    font-size: 1.85rem;
+    font-weight: 850;
+    letter-spacing: -0.8px;
+    line-height: 1.2;
+}
+
+.brand-description {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    margin-top: 7px;
+}
+
+.brand-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+}
+
+
+/* =========================================================
+   6. TOP NAVIGATION
+   BUTTON-BASED HORIZONTAL MENU
+   ========================================================= */
+
+/* Khung thanh điều hướng */
+
+.st-key-top_navigation {
+    width: 100%;
+    margin-top: 18px;
+    margin-bottom: 25px;
+    padding: 0;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+/* Hàng chứa 6 trang */
+
+.st-key-top_navigation div[data-testid="stHorizontalBlock"] {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    gap: 20px !important;
+}
+
+/* Các cột điều hướng */
+
+.st-key-top_navigation div[data-testid="column"] {
+    flex: 1 1 0 !important;
+    width: 0;
+    min-width: 0;
+}
+
+/* Khung từng nút */
+
+.st-key-top_navigation div[data-testid="stButton"] {
+    width: 100%;
+}
+
+/* Tất cả nút */
+
+.st-key-top_navigation div[data-testid="stButton"] > button {
+    width: 100%;
+    min-height: 55px;
+
+    padding: 0 3px 12px 3px !important;
+
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+
+    color: var(--text-secondary) !important;
+
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    letter-spacing: 0.35px !important;
+
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Nội dung chữ trong nút */
+
+.st-key-top_navigation div[data-testid="stButton"] > button p {
+    color: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    letter-spacing: inherit !important;
+    white-space: inherit !important;
+    margin: 0 !important;
+}
+
+/* Trang đang được chọn */
+
+.st-key-top_navigation div[data-testid="stButton"] > button[kind="primary"] {
+    color: var(--navy) !important;
+    border-bottom: 3px solid var(--teal) !important;
+    background: transparent !important;
+    font-weight: 850 !important;
+}
+
+/* Trang chưa được chọn */
+
+.st-key-top_navigation div[data-testid="stButton"] > button[kind="secondary"] {
+    color: var(--text-secondary) !important;
+    background: transparent !important;
+}
+
+/* Hover */
+
+.st-key-top_navigation div[data-testid="stButton"] > button:hover {
+    color: var(--teal) !important;
+    background: transparent !important;
+    border-bottom-color: var(--teal) !important;
+}
+
+/* Focus */
+
+.st-key-top_navigation div[data-testid="stButton"] > button:focus,
+.st-key-top_navigation div[data-testid="stButton"] > button:focus-visible {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Không hiển thị hiệu ứng nhấn mặc định */
+
+.st-key-top_navigation div[data-testid="stButton"] > button:active {
+    background: transparent !important;
+    color: var(--navy) !important;
+}
+
+
+/* =========================================================
+   7. SECTION HEADINGS
+   ========================================================= */
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 25px 0 14px 0;
+}
+
+.section-title {
+    color: var(--navy);
+    font-size: 1.05rem;
+    font-weight: 750;
+}
+
+.section-subtitle {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    margin-top: 4px;
+}
+
+
+/* =========================================================
+   8. KPI CARDS
+   ========================================================= */
+
+.kpi-card {
+    position: relative;
+    height: 125px;
+    padding: 18px 19px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+
+    box-shadow: 0 2px 8px rgba(23, 50, 77, 0.025);
+    overflow: hidden;
+}
+
+.kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+
+    width: 4px;
+    height: 100%;
+
+    background: var(--teal);
+}
+
+.kpi-label {
+    color: var(--text-secondary);
+    font-size: 0.77rem;
+    font-weight: 600;
+    margin-bottom: 13px;
+}
+
+.kpi-value {
+    color: var(--navy);
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+    line-height: 1.1;
+}
+
+.kpi-description {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    margin-top: 8px;
+}
+
+.kpi-card.gold::before {
+    background: var(--gold);
+}
+
+.kpi-card.warning::before {
+    background: var(--warning);
+}
+
+.kpi-card.danger::before {
+    background: var(--danger);
+}
+
+.kpi-card.info::before {
+    background: var(--info);
+}
+
+
+/* =========================================================
+   9. CONTENT CARDS
+   ========================================================= */
+
+.content-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 20px;
+
+    box-shadow: 0 2px 8px rgba(23, 50, 77, 0.025);
+}
+
+.content-card-title {
+    color: var(--navy);
+    font-size: 0.95rem;
+    font-weight: 750;
+    margin-bottom: 5px;
+}
+
+.content-card-description {
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    margin-bottom: 15px;
+}
+
+
+/* =========================================================
+   10. ALERT STATUS
+   ========================================================= */
+
+.alert-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px 10px;
+
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.alert-critical {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.alert-follow {
+    background: var(--info-bg);
+    color: var(--info);
+}
+
+.alert-normal {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.alert-missing {
+    background: var(--warning-bg);
+    color: var(--warning);
+}
+
+
+/* =========================================================
+   11. FILTER AREA
+   ========================================================= */
+
+.filter-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    padding: 17px 20px 5px 20px;
+    margin-bottom: 20px;
+}
+
+.filter-title {
+    color: var(--navy);
+    font-size: 0.84rem;
+    font-weight: 750;
+    margin-bottom: 12px;
+}
+
+
+/* =========================================================
+   12. INPUTS AND SELECTBOXES
+   ========================================================= */
+
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+.stSelectbox div[data-baseweb="select"] > div,
+.stMultiSelect div[data-baseweb="select"] > div {
+    border-color: var(--border-dark) !important;
+    border-radius: 8px !important;
+    background: white !important;
+}
+
+.stTextInput input:focus,
+.stNumberInput input:focus {
+    border-color: var(--teal) !important;
+    box-shadow: 0 0 0 1px var(--teal) !important;
+}
+
+
+/* =========================================================
+   13. BUTTONS
+   ========================================================= */
+
+.stButton > button {
+    border-radius: 8px;
+    border: 1px solid var(--navy);
+    background: var(--navy);
+    color: white;
+
+    font-weight: 650;
+    font-size: 0.82rem;
+
+    min-height: 38px;
+    padding: 0 17px;
+
+    transition: all 0.2s ease;
+}
+
+.stButton > button:hover {
+    background: var(--navy-light);
+    border-color: var(--navy-light);
+    color: white;
+}
+
+.st-key-start_data_pipeline button,
+.st-key-refresh_pipeline_status button {
+    color: #FFFFFF !important;
+}
+
+.st-key-start_data_pipeline button p,
+.st-key-refresh_pipeline_status button p {
+    color: inherit !important;
+}
+
+.stDownloadButton > button {
+    border-radius: 8px;
+    border: 1px solid var(--border-dark);
+    background: white;
+    color: var(--navy);
+
+    font-weight: 650;
+    font-size: 0.8rem;
+}
+
+
+/* =========================================================
+   14. DATAFRAME
+   ========================================================= */
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+[data-testid="stTable"] table,
+[data-testid="stTable"] th,
+[data-testid="stTable"] td {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+}
+
+
+/* =========================================================
+   15. EXPANDER
+   ========================================================= */
+
+[data-testid="stExpander"] {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+[data-testid="stExpander"] summary {
+    color: var(--navy);
+    font-weight: 650;
+}
+
+
+/* =========================================================
+   16. ALERT MESSAGES
+   ========================================================= */
+
+[data-testid="stAlert"] {
+    border-radius: 9px;
+    border-width: 1px;
+}
+
+
+/* =========================================================
+   17. DIVIDER
+   ========================================================= */
+
+hr {
+    border-color: var(--border) !important;
+    margin-top: 18px;
+    margin-bottom: 18px;
+}
+
+
+/* =========================================================
+   18. FOOTER
+   ========================================================= */
+
+.dashboard-footer {
+    border-top: 1px solid var(--border);
+
+    margin-top: 35px;
+    padding: 18px 0 8px 0;
+
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    line-height: 1.7;
+}
+
+.dashboard-footer strong {
+    color: var(--navy);
+}
+
+.dashboard-footer p {
+    color: var(--text-muted);
+    margin: 4px 0;
+}
+
+
+/* =========================================================
+   19. CHART CONTAINER
+   ========================================================= */
+
+.chart-container {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+}
+
+
+/* =========================================================
+   20. RESPONSIVE - TABLET
+   ========================================================= */
+
+@media (max-width: 1100px) {
+
+    .main .block-container {
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    .brand-title {
+        font-size: 1.5rem;
+    }
+
+    .st-key-top_navigation div[data-testid="stHorizontalBlock"] {
+        gap: 8px !important;
+    }
+
+    .st-key-top_navigation div[data-testid="stButton"] > button {
+        font-size: 10px !important;
+        white-space: nowrap !important;
+        line-height: 1.3 !important;
+    }
+}
+
+
+/* =========================================================
+   21. RESPONSIVE - MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+    .main .block-container {
+        padding-left: 0.8rem;
+        padding-right: 0.8rem;
+    }
+
+    .brand-container {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .brand-title {
+        font-size: 1.35rem;
+    }
+
+    .st-key-top_navigation {
+        overflow-x: auto;
+    }
+
+    .st-key-top_navigation div[data-testid="stHorizontalBlock"] {
+        min-width: 850px;
+        gap: 12px !important;
+    }
+
+    .st-key-top_navigation div[data-testid="stButton"] > button {
+        font-size: 10px !important;
+        min-height: 48px;
+    }
+
+    .kpi-card {
+        height: 110px;
+        padding: 14px;
+    }
+
+    .kpi-value {
+        font-size: 1.5rem;
+    }
+}

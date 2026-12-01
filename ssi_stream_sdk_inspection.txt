@@ -1,0 +1,799 @@
+SDK VERSION: 3.3.2
+SDK PATH: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk
+
+========== ASYNCSTREAM CLASS ==========
+(auth: 'AsyncAuth') -> 'None'
+class AsyncStream:
+    """Async client for **real-time WebSocket streaming**.
+
+    Requires an already-authenticated :class:`AsyncAuth` instance. The token
+    is read from the shared ``token_manager``::
+
+        async with AsyncAuth(config) as auth:
+            await auth.authenticate(otp="123456")
+            async with AsyncStream(auth) as client:
+                await client.streaming.connect()
+                client.streaming.on_data = lambda msg: print(msg)
+                await client.streaming.subscribe_symbol_trade(["VNM"])
+    """
+
+    def __init__(self, auth: AsyncAuth) -> None:
+        """Wire the async streaming service onto a self-renewing WebSocket (token from Auth)."""
+        self._auth = auth
+        token_manager = auth.token_manager
+
+        async def token_provider(force_refresh: bool) -> str:
+            """A valid token for each (re)connect; renewed first when the server refused it."""
+            if force_refresh and token_manager.has_refresh_token:
+                await token_manager.refresh()
+            return await token_manager.ensure_authenticated()
+
+        ws_client = AsyncWebSocketClient(
+            auth.config,
+            token_provider=token_provider,
+            expiry_provider=lambda: _expiry_of(token_manager),
+        )
+        self.streaming: AsyncStreamingService = AsyncStreamingService(ws_client)
+        self.token_manager = auth.token_manager
+        if auth.token_manager.access_token:
+            self.streaming._ws.set_token(auth.token_manager.access_token)
+
+    async def __aenter__(self) -> AsyncStream:
+        """Enter the async context manager and return this client."""
+        return self
+
+    async def __aexit__(self, *exc: object) -> None:
+        """Exit the async context manager, disconnecting the WebSocket stream."""
+        await self.streaming.disconnect()
+
+
+========== SOURCE CODE MATCHES ==========
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\client.py | LINE: 618 ---
+614:         """Exit the context manager; lifecycle is managed by Auth."""
+615:         pass  # lifecycle managed by Auth
+616: 
+617: 
+618: class AsyncStream:
+619:     """Async client for **real-time WebSocket streaming**.
+620: 
+621:     Requires an already-authenticated :class:`AsyncAuth` instance. The token
+622:     is read from the shared ``token_manager``::
+623: 
+624:         async with AsyncAuth(config) as auth:
+625:             await auth.authenticate(otp="123456")
+626:             async with AsyncStream(auth) as client:
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\client.py | LINE: 628 ---
+624:         async with AsyncAuth(config) as auth:
+625:             await auth.authenticate(otp="123456")
+626:             async with AsyncStream(auth) as client:
+627:                 await client.streaming.connect()
+628:                 client.streaming.on_data = lambda msg: print(msg)
+629:                 await client.streaming.subscribe_symbol_trade(["VNM"])
+630:     """
+631: 
+632:     def __init__(self, auth: AsyncAuth) -> None:
+633:         """Wire the async streaming service onto a self-renewing WebSocket (token from Auth)."""
+634:         self._auth = auth
+635:         token_manager = auth.token_manager
+636: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\client.py | LINE: 672 ---
+668:         with Auth(config) as auth:
+669:             auth.authenticate(otp="123456")
+670:             with Stream(auth) as client:
+671:                 client.streaming.connect()
+672:                 client.streaming.on_data = lambda msg: print(msg)
+673:                 client.streaming.subscribe_symbol_trade(["VNM"])
+674:                 client.streaming.wait()
+675:     """
+676: 
+677:     def __init__(self, auth: Auth) -> None:
+678:         """Wire the sync streaming service onto a self-renewing WebSocket (token from Auth)."""
+679:         self._auth = auth
+680:         token_manager = auth.token_manager
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\config.py | LINE: 64 ---
+60:         max_batch_orders: Most orders in one batch request. The server's default is 20 (it is
+61:             configurable): raise this only if SSI raised it. Bigger batches are refused locally.
+62:         proxy: Proxy URL (e.g. 'http://user:pass@host:port' or 'socks5://host:port').
+63:         user_agent: Optional User-Agent for HTTP requests and order payloads.
+64:         auto_reconnect: Re-open a dropped streaming socket automatically.
+65:         otp_poll_interval_ms: Milliseconds between Smart OTP approval polls.
+66:         otp_poll_max_wait_ms: Total milliseconds to keep polling for Smart OTP approval.
+67:     """
+68: 
+69:     client_id: str = ""
+70:     api_url: str = DEFAULT_API_URL
+71:     streaming_url: str = DEFAULT_STREAMING_URL
+72:     trading_api_domain: str = DEFAULT_TRADING_API_DOMAIN
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\config.py | LINE: 85 ---
+81:     log_level: str = "INFO"
+82:     max_batch_orders: int = MAX_BATCH_ORDERS
+83:     proxy: str | None = None
+84:     user_agent: str | None = None
+85:     auto_reconnect: bool = True
+86:     otp_poll_interval_ms: int = DEFAULT_OTP_POLL_INTERVAL_MS
+87:     otp_poll_max_wait_ms: int = DEFAULT_OTP_POLL_MAX_WAIT_MS
+88: 
+89:     def __repr__(self) -> str:
+90:         from ssi_sdk.utils.redact import mask, safe_url
+91: 
+92:         shown = {
+93:             f.name: getattr(self, f.name)
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\constant.py | LINE: 156 ---
+152: # many orders. ``Config.max_batch_orders`` overrides it if SSI changes the server setting.
+153: MAX_BATCH_ORDERS = 20
+154: 
+155: # ---------------------------------------------------------------------------
+156: # WebSocket reconnect policy
+157: # ---------------------------------------------------------------------------
+158: WS_RECONNECT_MAX_DELAY_MS = 60_000  # upper bound of the exponential backoff
+159: WS_RATE_LIMIT_BACKOFF_MS = 30_000  # minimum wait after the server answers 429 on connect
+160: WS_TOKEN_REFRESH_LEAD_MS = 60_000  # reconnect with a fresh token this long before expiry
+161: WS_SERVER_MAX_CONNECTIONS = 10  # the server allows this many sockets per client
+162: 
+163: # The stream server's MaxMessageSize is 4096 bytes. Keep every frame we send under it (with a
+164: # margin): a long topic list is split over several subscribe/unsubscribe frames.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\constant.py | LINE: 160 ---
+156: # WebSocket reconnect policy
+157: # ---------------------------------------------------------------------------
+158: WS_RECONNECT_MAX_DELAY_MS = 60_000  # upper bound of the exponential backoff
+159: WS_RATE_LIMIT_BACKOFF_MS = 30_000  # minimum wait after the server answers 429 on connect
+160: WS_TOKEN_REFRESH_LEAD_MS = 60_000  # reconnect with a fresh token this long before expiry
+161: WS_SERVER_MAX_CONNECTIONS = 10  # the server allows this many sockets per client
+162: 
+163: # The stream server's MaxMessageSize is 4096 bytes. Keep every frame we send under it (with a
+164: # margin): a long topic list is split over several subscribe/unsubscribe frames.
+165: WS_MAX_FRAME_BYTES = 4000
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\models\streaming.py | LINE: 952 ---
+948:             type=common["type"],
+949:         )
+950: 
+951: 
+952: # What ``on_data`` / ``on_trading`` receive. A frame whose topic or event type this SDK has no model
+953: # for arrives as the raw ``dict`` (see the ``isinstance`` checks in the README, section 6.0).
+954: DataMessage = (
+955:     TradeMessage
+956:     | IndexTickMessage
+957:     | IntervalMessage
+958:     | QuoteMessage
+959:     | ForeignRoomMessage
+960:     | MarketFlagMessage
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 50 ---
+46:     TradingMessage,
+47: )
+48: from ssi_sdk.models.streaming import IntervalMessage
+49: from ssi_sdk.transport.dispatch import split_subscriptions
+50: from ssi_sdk.transport.reconnect import ConnectionEvent
+51: from ssi_sdk.transport.websocket_client import AsyncWebSocketClient, WebSocketClient
+52: from ssi_sdk.utils.topic import (
+53:     STREAM_INTERVAL_ALL,
+54:     StreamInterval,
+55:     build_topic,
+56:     build_topics,
+57: )
+58: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 162 ---
+158: 
+159:     return _wrap
+160: 
+161: 
+162: def _build_subscribe_request(
+163:     method: StreamingMethod,
+164:     channel: StreamingChannel,
+165:     topic_prefix: str,
+166:     symbols: list[str],
+167:     interval: str | None = None,
+168: ) -> RequestMessage:
+169:     """Build a subscribe/unsubscribe RequestMessage for the given symbols.
+170: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 187 ---
+183: 
+184: def _build_group_requests(method: StreamingMethod, codes: list[str]) -> list[RequestMessage]:
+185:     """Build the per-type requests for an exchange/basket-index fan-out (``trade.VN30@*``)."""
+186:     return [
+187:         _build_subscribe_request(
+188:             method, StreamingChannel.DATA, topic_type, codes, STREAM_INTERVAL_ALL
+189:         )
+190:         for topic_type in _GROUP_TOPIC_TYPES
+191:     ]
+192: 
+193: 
+194: def _build_ohlcv_request(
+195:     method: StreamingMethod,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 216 ---
+212: def _build_data_request(
+213:     method: StreamingMethod, topic_type: str, symbols: list[str]
+214: ) -> RequestMessage:
+215:     """Build a DATA-channel request for ``topic_type`` over the given codes."""
+216:     return _build_subscribe_request(method, StreamingChannel.DATA, topic_type, symbols)
+217: 
+218: 
+219: def _build_market_flag_request(method: StreamingMethod) -> RequestMessage:
+220:     """Build the (un)subscribe request for the all-boards ``market.flag`` topic."""
+221:     return RequestMessage(
+222:         method=method, channel=StreamingChannel.DATA, topics=[TOPIC_MARKET_FLAG]
+223:     )
+224: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 243 ---
+239:     return {"method": StreamingMethod.LIST_SUBSCRIPTION.value}
+240: 
+241: 
+242: # Typed callbacks: name -> (channel, message class). Setting one subscribes nothing by itself;
+243: # it only chooses where messages of that class are delivered. ``on_data`` / ``on_trading`` keep
+244: # receiving every message of their channel, so existing code is unaffected.
+245: _TYPED_CALLBACKS = {
+246:     "market_flag": ("data", MarketFlagMessage),
+247:     "index_summary": ("data", IndexSummaryMessage),
+248:     "order": ("trading", OrderStatusMessage),
+249:     "order_match": ("trading", OrderMatchMessage),
+250:     "portfolio": ("trading", PortfolioMessage),
+251: }
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 280 ---
+276:     @property
+277:     def on_market_flag(self) -> Callable[[MarketFlagMessage], Any] | None:
+278:         """Callback for ``MarketFlagMessage`` (session flags: ATO/LO/ATC...).
+279: 
+280:         Needs ``subscribe_market_flag()`` (alias ``subscribe_session_flag``). ``on_data`` still
+281:         receives these messages too.
+282:         """
+283:         return self._typed.get("market_flag")
+284: 
+285:     @on_market_flag.setter
+286:     def on_market_flag(self, callback: Callable[[MarketFlagMessage], Any] | None) -> None:
+287:         self._typed["market_flag"] = callback
+288:         self._refresh_handlers()
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 294 ---
+290:     @property
+291:     def on_index_summary(self) -> Callable[[IndexSummaryMessage], Any] | None:
+292:         """Callback for ``IndexSummaryMessage`` (full index data from ``indexsummary.<code>``).
+293: 
+294:         Needs ``subscribe_index_summary(["VN30"])``. ``on_data`` still receives these too.
+295:         """
+296:         return self._typed.get("index_summary")
+297: 
+298:     @on_index_summary.setter
+299:     def on_index_summary(self, callback: Callable[[IndexSummaryMessage], Any] | None) -> None:
+300:         self._typed["index_summary"] = callback
+301:         self._refresh_handlers()
+302: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 353 ---
+349:         """The error that ended the connection for good (``None`` while healthy)."""
+350:         return getattr(self._ws, "last_error", None)
+351: 
+352:     @property
+353:     def reconnect_count(self) -> int:
+354:         """How many times the socket was re-opened after a drop."""
+355:         return int(getattr(self._ws, "reconnect_count", 0))
+356: 
+357:     @property
+358:     def on_connection(self) -> Callable[[ConnectionEvent], Any] | None:
+359:         """Callback ``f(ConnectionEvent)`` for connected / reconnected / disconnected / failed.
+360: 
+361:         It runs on the SDK's own thread (sync) or task (async): keep it short.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 355 ---
+351: 
+352:     @property
+353:     def reconnect_count(self) -> int:
+354:         """How many times the socket was re-opened after a drop."""
+355:         return int(getattr(self._ws, "reconnect_count", 0))
+356: 
+357:     @property
+358:     def on_connection(self) -> Callable[[ConnectionEvent], Any] | None:
+359:         """Callback ``f(ConnectionEvent)`` for connected / reconnected / disconnected / failed.
+360: 
+361:         It runs on the SDK's own thread (sync) or task (async): keep it short.
+362:         """
+363:         return getattr(self._ws, "on_state", None)
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 359 ---
+355:         return int(getattr(self._ws, "reconnect_count", 0))
+356: 
+357:     @property
+358:     def on_connection(self) -> Callable[[ConnectionEvent], Any] | None:
+359:         """Callback ``f(ConnectionEvent)`` for connected / reconnected / disconnected / failed.
+360: 
+361:         It runs on the SDK's own thread (sync) or task (async): keep it short.
+362:         """
+363:         return getattr(self._ws, "on_state", None)
+364: 
+365:     @on_connection.setter
+366:     def on_connection(self, callback: Callable[[ConnectionEvent], Any] | None) -> None:
+367:         self._ws.on_state = callback
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 375 ---
+371: # Async service
+372: # ---------------------------------------------------------------------------
+373: 
+374: 
+375: class AsyncStreamingService(_CallbackProperties):
+376:     """Unified real-time streaming via a single WebSocket connection.
+377: 
+378:     Market data channels: trade, quote, market-status, foreign-room, put, oddlot.
+379:     Portfolio channels: order-status, portfolio.
+380:     """
+381: 
+382:     def __init__(self, ws_client: AsyncWebSocketClient):
+383:         """Initialise the service with an async WebSocket client."""
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 385 ---
+381: 
+382:     def __init__(self, ws_client: AsyncWebSocketClient):
+383:         """Initialise the service with an async WebSocket client."""
+384:         self._ws = ws_client
+385:         self._on_data_callbacks: Callable[[DataMessage], Any] | None = None
+386:         self._on_trading_callbacks: Callable[[TradingMessage], Any] | None = None
+387:         self._on_heartbeat_callbacks: Callable[[HeartbeatMessage], Any] | None = None
+388:         self._typed: dict[str, Callable | None] = {}
+389:         self._ping_task: asyncio.Task | None = None
+390: 
+391:     @property
+392:     def on_data(self) -> Callable[[DataMessage], Any] | None:
+393:         """Get the current callback for market data messages.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 392 ---
+388:         self._typed: dict[str, Callable | None] = {}
+389:         self._ping_task: asyncio.Task | None = None
+390: 
+391:     @property
+392:     def on_data(self) -> Callable[[DataMessage], Any] | None:
+393:         """Get the current callback for market data messages.
+394: 
+395:         Returns:
+396:             The current market data callback, or None if not set.
+397:         """
+398:         return self._on_data_callbacks
+399: 
+400:     @on_data.setter
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 398 ---
+394: 
+395:         Returns:
+396:             The current market data callback, or None if not set.
+397:         """
+398:         return self._on_data_callbacks
+399: 
+400:     @on_data.setter
+401:     def on_data(self, callback: Callable[[DataMessage], Any] | None) -> None:
+402:         """Set a callback for market data messages.
+403: 
+404:         The callback will be invoked with the raw message dict whenever a new
+405:         market data message is received on the DATA channel.
+406: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 400 ---
+396:             The current market data callback, or None if not set.
+397:         """
+398:         return self._on_data_callbacks
+399: 
+400:     @on_data.setter
+401:     def on_data(self, callback: Callable[[DataMessage], Any] | None) -> None:
+402:         """Set a callback for market data messages.
+403: 
+404:         The callback will be invoked with the raw message dict whenever a new
+405:         market data message is received on the DATA channel.
+406: 
+407:         Args:
+408:             callback: Callback invoked with each market data message, or None to clear.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 401 ---
+397:         """
+398:         return self._on_data_callbacks
+399: 
+400:     @on_data.setter
+401:     def on_data(self, callback: Callable[[DataMessage], Any] | None) -> None:
+402:         """Set a callback for market data messages.
+403: 
+404:         The callback will be invoked with the raw message dict whenever a new
+405:         market data message is received on the DATA channel.
+406: 
+407:         Args:
+408:             callback: Callback invoked with each market data message, or None to clear.
+409:         """
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 410 ---
+406: 
+407:         Args:
+408:             callback: Callback invoked with each market data message, or None to clear.
+409:         """
+410:         self._on_data_callbacks = callback
+411:         self._refresh_handlers()
+412: 
+413:     @property
+414:     def on_trading(self) -> Callable[[TradingMessage], Any] | None:
+415:         """Get the current callback for trading messages.
+416: 
+417:         Returns:
+418:             The current trading callback, or None if not set.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 489 ---
+485:                 logger.exception("Error in an async streaming callback")
+486: 
+487:     def _handle_data(self, msg: dict) -> Any:
+488:         message = _parse_data_message(msg)
+489:         targets = [cb for cb in [self._on_data_callbacks] if cb is not None]
+490:         targets += _typed_targets(self._typed, "data", message)
+491:         return self._deliver(targets, message)
+492: 
+493:     def _handle_trading(self, msg: dict) -> Any:
+494:         message = _parse_trading_message(msg)
+495:         targets = [cb for cb in [self._on_trading_callbacks] if cb is not None]
+496:         targets += _typed_targets(self._typed, "trading", message)
+497:         return self._deliver(targets, message)
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 501 ---
+497:         return self._deliver(targets, message)
+498: 
+499:     def _refresh_handlers(self) -> None:
+500:         """Install (or clear) the one handler per channel from the callbacks currently set."""
+501:         wants_data = self._on_data_callbacks is not None or any(
+502:             self._typed.get(k) for k, (chan, _) in _TYPED_CALLBACKS.items() if chan == "data"
+503:         )
+504:         wants_trading = self._on_trading_callbacks is not None or any(
+505:             self._typed.get(k) for k, (chan, _) in _TYPED_CALLBACKS.items() if chan == "trading"
+506:         )
+507:         self._ws.on(StreamingChannel.DATA.value, self._handle_data if wants_data else None)
+508:         self._ws.on(
+509:             StreamingChannel.TRADING.value, self._handle_trading if wants_trading else None
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 513 ---
+509:             StreamingChannel.TRADING.value, self._handle_trading if wants_trading else None
+510:         )
+511: 
+512: 
+513:     async def _subscribe(
+514:         self,
+515:         request: RequestMessage,
+516:         on_response: Callable[[dict], Any] | None = None,
+517:     ) -> None:
+518:         """Helper to subscribe to a channel with an optional callback."""
+519:         if on_response is not None:
+520:             # Acknowledgements have their own route: registering on the request's channel
+521:             # would replace the user's data/trading handler.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 516 ---
+512: 
+513:     async def _subscribe(
+514:         self,
+515:         request: RequestMessage,
+516:         on_response: Callable[[dict], Any] | None = None,
+517:     ) -> None:
+518:         """Helper to subscribe to a channel with an optional callback."""
+519:         if on_response is not None:
+520:             # Acknowledgements have their own route: registering on the request's channel
+521:             # would replace the user's data/trading handler.
+522:             self._ws.on(WS_ROUTE_ACK, on_response)
+523:         await self._ws.send(request.to_dict())
+524: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 519 ---
+515:         request: RequestMessage,
+516:         on_response: Callable[[dict], Any] | None = None,
+517:     ) -> None:
+518:         """Helper to subscribe to a channel with an optional callback."""
+519:         if on_response is not None:
+520:             # Acknowledgements have their own route: registering on the request's channel
+521:             # would replace the user's data/trading handler.
+522:             self._ws.on(WS_ROUTE_ACK, on_response)
+523:         await self._ws.send(request.to_dict())
+524: 
+525:     async def ping(
+526:         self,
+527:         on_response: Callable[[dict], Any] | None = None,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 522 ---
+518:         """Helper to subscribe to a channel with an optional callback."""
+519:         if on_response is not None:
+520:             # Acknowledgements have their own route: registering on the request's channel
+521:             # would replace the user's data/trading handler.
+522:             self._ws.on(WS_ROUTE_ACK, on_response)
+523:         await self._ws.send(request.to_dict())
+524: 
+525:     async def ping(
+526:         self,
+527:         on_response: Callable[[dict], Any] | None = None,
+528:         interval_ms: float | None = None,
+529:     ) -> None:
+530:         """Send a ping to the WebSocket server.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 525 ---
+521:             # would replace the user's data/trading handler.
+522:             self._ws.on(WS_ROUTE_ACK, on_response)
+523:         await self._ws.send(request.to_dict())
+524: 
+525:     async def ping(
+526:         self,
+527:         on_response: Callable[[dict], Any] | None = None,
+528:         interval_ms: float | None = None,
+529:     ) -> None:
+530:         """Send a ping to the WebSocket server.
+531: 
+532:         Args:
+533:             on_response: Optional callback for the ping response.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 527 ---
+523:         await self._ws.send(request.to_dict())
+524: 
+525:     async def ping(
+526:         self,
+527:         on_response: Callable[[dict], Any] | None = None,
+528:         interval_ms: float | None = None,
+529:     ) -> None:
+530:         """Send a ping to the WebSocket server.
+531: 
+532:         Args:
+533:             on_response: Optional callback for the ping response.
+534:             interval_ms: If provided, send a ping every *interval_ms* milliseconds in the
+535:                       background. Calling ping() again cancels the previous loop. Pass
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 533 ---
+529:     ) -> None:
+530:         """Send a ping to the WebSocket server.
+531: 
+532:         Args:
+533:             on_response: Optional callback for the ping response.
+534:             interval_ms: If provided, send a ping every *interval_ms* milliseconds in the
+535:                       background. Calling ping() again cancels the previous loop. Pass
+536:                       ``interval_ms=None`` to send a single ping.
+537:         """
+538: 
+539:         async def _send_once() -> None:
+540:             logger.debug("Sending ping to WebSocket server")
+541:             await self._subscribe(
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 541 ---
+537:         """
+538: 
+539:         async def _send_once() -> None:
+540:             logger.debug("Sending ping to WebSocket server")
+541:             await self._subscribe(
+542:                 RequestMessage(
+543:                     method=StreamingMethod.PING_PONG,
+544:                     channel=StreamingChannel.HEARTBEAT,
+545:                 ),
+546:                 on_response,
+547:             )
+548:             logger.debug("Ping sent to WebSocket server")
+549: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 546 ---
+542:                 RequestMessage(
+543:                     method=StreamingMethod.PING_PONG,
+544:                     channel=StreamingChannel.HEARTBEAT,
+545:                 ),
+546:                 on_response,
+547:             )
+548:             logger.debug("Ping sent to WebSocket server")
+549: 
+550:         if interval_ms is None:
+551:             await _send_once()
+552:             return
+553: 
+554:         # Cancel any existing ping loop
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 575 ---
+571:     async def subscribe_symbol_ohlcv(
+572:         self,
+573:         symbols: list[str],
+574:         interval: Timeframe | StreamInterval,
+575:         on_response: Callable[[dict], Any] | None = None,
+576:     ) -> None:
+577:         """Subscribe to OHLCV channels for the given symbols.
+578: 
+579:         Args:
+580:             symbols: List of ticker symbols to subscribe to.
+581:             interval: Candle interval: ``tick``, ``1m`` or ``5m`` (the only ones the stream
+582:                       serves; others raise ``ValidationError``).
+583:             on_response: Optional callback for the subscribe acknowledgement.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 583 ---
+579:         Args:
+580:             symbols: List of ticker symbols to subscribe to.
+581:             interval: Candle interval: ``tick``, ``1m`` or ``5m`` (the only ones the stream
+582:                       serves; others raise ``ValidationError``).
+583:             on_response: Optional callback for the subscribe acknowledgement.
+584:         """
+585:         await self._subscribe(
+586:             _build_ohlcv_request(StreamingMethod.SUBSCRIBE, symbols, interval),
+587:             on_response,
+588:         )
+589: 
+590:     async def subscribe_symbol_trade(
+591:         self,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 585 ---
+581:             interval: Candle interval: ``tick``, ``1m`` or ``5m`` (the only ones the stream
+582:                       serves; others raise ``ValidationError``).
+583:             on_response: Optional callback for the subscribe acknowledgement.
+584:         """
+585:         await self._subscribe(
+586:             _build_ohlcv_request(StreamingMethod.SUBSCRIBE, symbols, interval),
+587:             on_response,
+588:         )
+589: 
+590:     async def subscribe_symbol_trade(
+591:         self,
+592:         symbols: list[str],
+593:         on_response: Callable[[dict], Any] | None = None,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 587 ---
+583:             on_response: Optional callback for the subscribe acknowledgement.
+584:         """
+585:         await self._subscribe(
+586:             _build_ohlcv_request(StreamingMethod.SUBSCRIBE, symbols, interval),
+587:             on_response,
+588:         )
+589: 
+590:     async def subscribe_symbol_trade(
+591:         self,
+592:         symbols: list[str],
+593:         on_response: Callable[[dict], Any] | None = None,
+594:     ) -> None:
+595:         """Subscribe to trade channels for the given symbols.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 593 ---
+589: 
+590:     async def subscribe_symbol_trade(
+591:         self,
+592:         symbols: list[str],
+593:         on_response: Callable[[dict], Any] | None = None,
+594:     ) -> None:
+595:         """Subscribe to trade channels for the given symbols.
+596: 
+597:         Args:
+598:             symbols: List of ticker symbols to subscribe to.
+599:             on_response: Optional callback for the subscribe acknowledgement.
+600:         """
+601:         await self._subscribe(
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 599 ---
+595:         """Subscribe to trade channels for the given symbols.
+596: 
+597:         Args:
+598:             symbols: List of ticker symbols to subscribe to.
+599:             on_response: Optional callback for the subscribe acknowledgement.
+600:         """
+601:         await self._subscribe(
+602:             _build_subscribe_request(
+603:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "trade", symbols
+604:             ),
+605:             on_response,
+606:         )
+607: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 601 ---
+597:         Args:
+598:             symbols: List of ticker symbols to subscribe to.
+599:             on_response: Optional callback for the subscribe acknowledgement.
+600:         """
+601:         await self._subscribe(
+602:             _build_subscribe_request(
+603:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "trade", symbols
+604:             ),
+605:             on_response,
+606:         )
+607: 
+608:     async def subscribe_symbol_quote(
+609:         self,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 602 ---
+598:             symbols: List of ticker symbols to subscribe to.
+599:             on_response: Optional callback for the subscribe acknowledgement.
+600:         """
+601:         await self._subscribe(
+602:             _build_subscribe_request(
+603:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "trade", symbols
+604:             ),
+605:             on_response,
+606:         )
+607: 
+608:     async def subscribe_symbol_quote(
+609:         self,
+610:         symbols: list[str],
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 605 ---
+601:         await self._subscribe(
+602:             _build_subscribe_request(
+603:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "trade", symbols
+604:             ),
+605:             on_response,
+606:         )
+607: 
+608:     async def subscribe_symbol_quote(
+609:         self,
+610:         symbols: list[str],
+611:         on_response: Callable[[dict], Any] | None = None,
+612:     ) -> None:
+613:         """Subscribe to quote channels for the given symbols.
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 611 ---
+607: 
+608:     async def subscribe_symbol_quote(
+609:         self,
+610:         symbols: list[str],
+611:         on_response: Callable[[dict], Any] | None = None,
+612:     ) -> None:
+613:         """Subscribe to quote channels for the given symbols.
+614: 
+615:         Args:
+616:             symbols: List of ticker symbols to subscribe to.
+617:             on_response: Optional callback for the subscribe acknowledgement.
+618:         """
+619:         await self._subscribe(
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 617 ---
+613:         """Subscribe to quote channels for the given symbols.
+614: 
+615:         Args:
+616:             symbols: List of ticker symbols to subscribe to.
+617:             on_response: Optional callback for the subscribe acknowledgement.
+618:         """
+619:         await self._subscribe(
+620:             _build_subscribe_request(
+621:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "quote", symbols
+622:             ),
+623:             on_response,
+624:         )
+625: 
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 619 ---
+615:         Args:
+616:             symbols: List of ticker symbols to subscribe to.
+617:             on_response: Optional callback for the subscribe acknowledgement.
+618:         """
+619:         await self._subscribe(
+620:             _build_subscribe_request(
+621:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "quote", symbols
+622:             ),
+623:             on_response,
+624:         )
+625: 
+626:     async def subscribe_symbol_room(
+627:         self,
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 620 ---
+616:             symbols: List of ticker symbols to subscribe to.
+617:             on_response: Optional callback for the subscribe acknowledgement.
+618:         """
+619:         await self._subscribe(
+620:             _build_subscribe_request(
+621:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "quote", symbols
+622:             ),
+623:             on_response,
+624:         )
+625: 
+626:     async def subscribe_symbol_room(
+627:         self,
+628:         symbols: list[str],
+
+--- FILE: C:\Users\ADMIN\OneDrive\Documents\LiquidityMonitor\.venv\Lib\site-packages\ssi_sdk\services\streaming.py | LINE: 623 ---
+619:         await self._subscribe(
+620:             _build_subscribe_request(
+621:                 StreamingMethod.SUBSCRIBE, StreamingChannel.DATA, "quote", symbols
+622:             ),
+623:             on_response,
+624:         )
+625: 
+626:     async def subscribe_symbol_room(
+627:         self,
+628:         symbols: list[str],
+629:         on_response: Callable[[dict], Any] | None = None,
+630:     ) -> None:
+631:         """Subscribe to foreign room channels for the given symbols.
+
+Tong so vi tri tim thay: 50
